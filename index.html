@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Гэрээний бүртгэл</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white">
+
+  <div class="p-4">
+    <button onclick="openModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm flex items-center gap-2 transition-all">
+      <i class="fas fa-plus"></i> Шинэ гэрээ
+    </button>
+
+    <table class="w-full mt-6 table-auto border-collapse border border-gray-300 dark:border-gray-600">
+      <thead>
+        <tr class="bg-gray-200 dark:bg-gray-700">
+          <th class="border px-4 py-2">Гэрээ №</th>
+          <th class="border px-4 py-2">Төсөл</th>
+          <th class="border px-4 py-2">Хариуцсан</th>
+          <th class="border px-4 py-2">Эхлэх огноо</th>
+          <th class="border px-4 py-2">Дуусах огноо</th>
+          <th class="border px-4 py-2">Төлөв</th>
+        </tr>
+      </thead>
+      <tbody id="contractTableBody" class="bg-white dark:bg-gray-800">
+        <!-- JS inserts rows here -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal -->
+  <div id="contractModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold">Шинэ гэрээ нэмэх</h2>
+        <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 dark:hover:text-white text-xl">&times;</button>
+      </div>
+      <form id="contractForm" class="space-y-4">
+        <input type="text" name="id" placeholder="Гэрээний №" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white" />
+        <input type="text" name="project" placeholder="Төсөл" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white" />
+        <input type="text" name="manager" placeholder="Хариуцсан" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white" />
+        <div class="flex gap-2">
+          <input type="date" name="start" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white" />
+          <input type="date" name="end" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white" />
+        </div>
+        <select name="status" required class="w-full p-2 border rounded dark:bg-gray-700 dark:text-white">
+          <option value="" disabled selected>Төлөв сонгох</option>
+          <option value="Идэвхтэй">Идэвхтэй</option>
+          <option value="Дууссан">Дууссан</option>
+          <option value="Хүлээгдэж буй">Хүлээгдэж буй</option>
+        </select>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-white hover:bg-gray-400">Болих</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded">Нэмэх</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwWjdnrB9NC1V4ZQ2gYdyy3AdvTqXR4LGs2KVVVi1wkrtOhcP0r173gmAykgNbE6iz8/exec';
+
+    function openModal() {
+      document.getElementById('contractModal').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('contractModal').classList.add('hidden');
+    }
+
+    document.getElementById('contractForm')?.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const form = e.target;
+      const newContract = {
+        ID: form.id.value.trim(),
+        Project: form.project.value.trim(),
+        Manager: form.manager.value.trim(),
+        StartDate: form.start.value,
+        EndDate: form.end.value,
+        Status: form.status.value
+      };
+      try {
+        const res = await fetch(SHEET_API_URL, {
+          method: 'POST',
+          body: JSON.stringify(newContract),
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await res.json();
+        if (result.result === 'success') {
+          alert('Амжилттай нэмэгдлээ!');
+          form.reset();
+          closeModal();
+          fetchContracts();
+        } else {
+          alert('Алдаа гарлаа');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Сервер холбогдсонгүй');
+      }
+    });
+
+    async function fetchContracts() {
+      try {
+        const res = await fetch(SHEET_API_URL);
+        const data = await res.json();
+        const tbody = document.getElementById('contractTableBody');
+        tbody.innerHTML = '';
+        data.forEach(contract => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="border px-4 py-2">${contract.ID}</td>
+            <td class="border px-4 py-2">${contract.Project}</td>
+            <td class="border px-4 py-2">${contract.Manager}</td>
+            <td class="border px-4 py-2">${contract.StartDate}</td>
+            <td class="border px-4 py-2">${contract.EndDate}</td>
+            <td class="border px-4 py-2">${contract.Status}</td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (error) {
+        console.error('Алдаа:', error);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', fetchContracts);
+  </script>
+</body>
+</html>
